@@ -333,8 +333,14 @@ async def test_ren_05_06_real_rtl_pdf_text(lang: str) -> None:
     r, cv = _renderer(), _rtl(lang)
     pdf = await r.to_pdf(await r.render_docx(cv, FIT_LADDER[0]))
     extracted = pdf_text(pdf)
+    import io  # noqa: PLC0415  # TEMP probe
+    import pdfplumber  # noqa: PLC0415  # TEMP probe
+
+    with pdfplumber.open(io.BytesIO(pdf)) as doc:  # TEMP probe
+        glyphs = [(c["text"], round(c["x0"], 1), c["fontname"]) for c in doc.pages[0].chars if c["text"] in "0123456789/–"]
+    print("PROBE", glyphs)  # noqa: T201  # TEMP probe
     missing = tokens(intended_text(cv)) - tokens(extracted)
-    assert r.roundtrip_recall(pdf, cv) >= 0.98, f"missing {dict(missing)} in:\n{extracted}"
+    assert r.roundtrip_recall(pdf, cv) >= 0.98, f"missing {dict(missing)} in:\n{extracted!r}"
 
 
 @pytest.mark.soffice
