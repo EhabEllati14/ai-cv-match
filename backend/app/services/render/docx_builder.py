@@ -60,6 +60,7 @@ BULLET_INDENT_MM = 4
 _XML_INVALID = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]")
 _EMOJI = re.compile("[\U0001f000-\U0001faff\U00002600-\U000027bf\U0001f900-\U0001f9ff️‍\U000e0000-\U000e007f]")
 # Latin words, numbers and tech-shaped tokens inside RTL text keep LTR runs (C++, Node.js, 2021).
+_RTL_LETTER = re.compile(r"[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]")
 _LATIN_RUN = re.compile(r"[A-Za-z0-9][A-Za-z0-9#+.\-/_&@']*(?:\s+[A-Za-z0-9][A-Za-z0-9#+.\-/_&@']*)*")
 
 
@@ -152,14 +153,22 @@ class _Writer:
             run.font.size = Pt(size)
             if grey:
                 run.font.color.rgb = GREY
+            if not self.rtl:
+                continue
             rpr = run._r.get_or_add_rPr()
             if rtl:
                 rpr.append(OxmlElement("w:rtl"))
-                cs_size = OxmlElement("w:szCs")
-                cs_size.set(qn("w:val"), str(int(size * 2)))
-                rpr.append(cs_size)
-                if bold:
-                    rpr.append(OxmlElement("w:bCs"))
+            else:
+                # In an RTL paragraph LibreOffice gives digits and punctuation the complex-script
+                # font; the Arabic/Hebrew fonts have no digits, so a fallback font (even an emoji
+                # font) was used and a "/" was lost. Latin runs use the Latin font for both.
+                run.font.name = self.fonts.ltr
+                rpr.get_or_add_rFonts().set(qn("w:cs"), self.fonts.ltr)
+            cs_size = OxmlElement("w:szCs")  # complex-script size, also used for digits in RTL text
+            cs_size.set(qn("w:val"), str(int(size * 2)))
+            rpr.append(cs_size)
+            if bold:
+                rpr.append(OxmlElement("w:bCs"))
 
     def _split(self, text: str) -> list[tuple[str, bool]]:
         out: list[tuple[str, bool]] = []
@@ -171,7 +180,8 @@ class _Writer:
             pos = m.end()
         if pos < len(text):
             out.append((text[pos:], True))
-        return out
+        # Only chunks with Arabic/Hebrew letters are RTL runs; a dash or comma between Latin terms is not.
+        return [(chunk, rtl and bool(_RTL_LETTER.search(chunk))) for chunk, rtl in out]
 
     def end_tab(self, p: Paragraph) -> None:
         """One tab stop at the text edge: right in LTR, left in RTL ("end" follows direction)."""

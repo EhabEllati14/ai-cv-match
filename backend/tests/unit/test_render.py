@@ -23,7 +23,7 @@ from app.core.errors import AppError
 from app.schemas.ai import OptimizedBullet, OptimizedCV, OptimizedExperience, SkillGroup, SourceRef
 from app.services.generation.fit import FIT_LADDER, Layout
 from app.services.generation.source import enforce_source_facts
-from app.services.render.docx_builder import BULLET, build_docx, clean_text, is_letter_size
+from app.services.render.docx_builder import BULLET, Fonts, build_docx, clean_text, is_letter_size
 from app.services.render.filenames import content_disposition, download_names
 from app.services.render.pdf import docx_to_pdf
 from app.services.render.renderer import LibreOfficeRenderer
@@ -173,6 +173,25 @@ def test_ren_05_06_rtl_rendering(lang: str, font: str) -> None:
     assert 'w:val="end"' in body  # dates on the end tab stop (left side in RTL)
     headings = {"ar": "الخبرة المهنية", "he": "ניסיון מקצועי"}[lang]
     assert any(p.text == headings for p in paragraphs)
+
+
+@pytest.mark.parametrize("lang", ["ar", "he"])
+def test_ren_05_06_rtl_digits_and_punctuation_use_the_latin_font(lang: str) -> None:
+    # LibreOffice gives digits in RTL text the complex-script font; the Arabic/Hebrew fonts have no
+    # digits, so a fallback (an emoji font in CI) was used and "12/2026" lost its "/".
+    doc = Document(io.BytesIO(build_docx(_rtl(lang), FIT_LADDER[0])))
+    runs = [r for p in doc.paragraphs for r in p.runs]
+    date = next(r for r in runs if r.text == "12/2026")
+    dash = next(r for r in runs if r.text.strip() == "–")
+    for run in (date, dash):
+        fonts = run._r.rPr.find(f"{W}rFonts")
+        assert run._r.rPr.find(f"{W}rtl") is None
+        assert fonts is not None and fonts.get(f"{W}cs") == fonts.get(f"{W}ascii") == Fonts().ltr
+    rtl_runs = [r for r in runs if r._r.rPr is not None and r._r.rPr.find(f"{W}rtl") is not None]
+    assert rtl_runs and all(
+        re.search(r"[\u0590-\u08ff]", r.text) for r in rtl_runs
+    )  # only Arabic/Hebrew text
+    assert all(r._r.rPr.find(f"{W}szCs") is not None for r in runs)  # digits keep the chosen size
 
 
 def test_ren_10_document_metadata() -> None:
@@ -333,19 +352,8 @@ async def test_ren_05_06_real_rtl_pdf_text(lang: str) -> None:
     r, cv = _renderer(), _rtl(lang)
     pdf = await r.to_pdf(await r.render_docx(cv, FIT_LADDER[0]))
     extracted = pdf_text(pdf)
-    import io  # noqa: PLC0415  # TEMP probe
-
-    import pdfplumber  # noqa: PLC0415  # TEMP probe
-
-    with pdfplumber.open(io.BytesIO(pdf)) as doc:  # TEMP probe
-        glyphs = [
-            (c["text"], round(c["x0"], 1), c["fontname"])
-            for c in doc.pages[0].chars
-            if c["text"] in "0123456789/–"
-        ]
-    print("PROBE", glyphs)  # TEMP probe
     missing = tokens(intended_text(cv)) - tokens(extracted)
-    assert r.roundtrip_recall(pdf, cv) >= 0.98, f"missing {dict(missing)} in:\n{extracted!r}"
+    assert r.roundtrip_recall(pdf, cv) >= 0.98, f"missing {dict(missing)} in:\n{extracted}"
 
 
 @pytest.mark.soffice
