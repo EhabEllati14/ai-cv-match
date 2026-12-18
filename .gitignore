@@ -42,7 +42,7 @@ Thumbs.db
 
 # --- Tooling not part of this project ---
 .github/modernize/
-.claude/settings.local.json
+.claude/
 
 # Golden-eval raw runs (synthetic data; the summary latest.md is kept)
 backend/evals/results/*.json

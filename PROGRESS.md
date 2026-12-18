@@ -32,6 +32,8 @@ Tracked by the `build-spec-task` skill. Source of truth for scope: [spec/](spec/
 
 ## Open items
 
+- 2026-12-18, first CI run with real LibreOffice: REN-05/06 failed (Arabic/Hebrew PDF text recall 0.41–0.49). pdfplumber reads glyphs by x position, so RTL text that is drawn right to left came back reversed. This hit both the generated-PDF round-trip check (it would have failed every Arabic/Hebrew generation in production) and uploaded Arabic/Hebrew PDF CVs. The UPL-14 fixture had drawn Hebrew left to right, which is unrealistic and hid the bug. Fixed in `app/services/pdf_words.py` (simplified Unicode bidi reordering at glyph level: levels, rules W4/W7/N1, bracket mirroring, Arabic presentation forms → letters); UPL-14 now uses realistic right-to-left PDFs in Hebrew and Arabic (every line exact). The frontend `typecheck` now runs `next typegen` first (CI had no generated `LayoutProps`).
+
 - Local manual testing: `backend/scripts/run_local.py` (real Gemini + Postgres; PDF via LibreOffice, or Microsoft Word when LibreOffice is missing, local only) + `npm run dev` with BACKEND_URL=http://127.0.0.1:8000. Its first real journey (2026-12-17) found 3 more defects, fixed with tests: a 429 listing per-minute and per-day quotas was treated as daily; the embedding model's own daily quota failed the analysis instead of degrading (VEC-08); "BSc Computer Science, Computer Science" (field repeated). Backend 623 passed.
 
 - EVAL-04 (one page) and the 5 `soffice` render tests need LibreOffice: run in CI / the backend Docker image (C: has ~1.6 GB free, not enough to build it here).

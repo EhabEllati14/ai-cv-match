@@ -19,6 +19,8 @@ const VERDICT_NOTE: Record<ReportData["verdict"], string> = {
   partial: "Several important requirements are not shown in your CV yet.",
   weak: "Your CV shows little of what this job asks for.",
 };
+// Quotes are exact CV lines; the list bullet in front of a line is not part of the evidence.
+const LEADING_BULLET = /^[•▪◦·*\-–]\s*/;
 const CATEGORY_LABEL: Record<string, string> = {
   technical_skills: "Technical skills",
   experience: "Experience",
@@ -129,7 +131,7 @@ function RequirementItem({ req }: { req: RequirementView }) {
                   {req.evidence.map((e) => (
                     <li key={`${e.line_start}-${e.quote}`} className="rounded-md border border-line bg-paper px-3 py-2.5">
                       <blockquote dir="auto" className="leading-relaxed text-ink">
-                        “{e.quote}”
+                        “{e.quote.replace(LEADING_BULLET, "")}”
                       </blockquote>
                       <span className="mt-1 block text-xs text-ink-3">
                         CV lines {e.line_start}–{e.line_end}

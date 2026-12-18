@@ -166,12 +166,12 @@ async def test_upl_13_arabic_docx() -> None:
     assert any("FastAPI" in line for line in cv.lines)
 
 
-async def test_upl_14_hebrew_pdf_logical_order() -> None:
-    cv = await extract_cv(_validate(b.pdf_from_lines(b.HE_CV + b.HE_CV)))
-    assert cv.language == "he"
-    assert cv.lines[0] == "נועה כהן"  # not reversed
-    assert "• פיתחה שירותי Python ו-FastAPI עבור מערכת הזמנות." in cv.lines
-    assert "Python, FastAPI, PostgreSQL, Docker, React" in cv.lines
+@pytest.mark.parametrize(("lang", "lines"), [("he", b.HE_CV), ("ar", b.AR_CV)])
+async def test_upl_14_rtl_pdf_reads_in_logical_order(lang: str, lines: list[str]) -> None:
+    # Drawn right to left like a real Word/LibreOffice PDF (Arabic shaped into presentation forms).
+    cv = await extract_cv(_validate(b.pdf_from_lines(lines + lines, rtl=lang)))
+    assert cv.language == lang
+    assert cv.lines[: len(lines)] == [line.strip() for line in lines]  # every line exact, nothing reversed
 
 
 @pytest.mark.parametrize(

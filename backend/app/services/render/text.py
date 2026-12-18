@@ -9,6 +9,7 @@ from pypdf import PdfReader
 
 from app.schemas.ai import OptimizedCV
 from app.services.matching.normalize import normalize
+from app.services.pdf_words import page_lines
 from app.services.render.docx_builder import clean_text
 
 _TOKEN = re.compile(r"[\w#+]+", re.UNICODE)
@@ -20,7 +21,9 @@ def page_count(pdf: bytes) -> int:
 
 def pdf_text(pdf: bytes) -> str:
     with pdfplumber.open(io.BytesIO(pdf)) as doc:
-        return "\n".join(page.extract_text() or "" for page in doc.pages)
+        return "\n".join(
+            line for page in doc.pages for line in page_lines(page.extract_words(return_chars=True))
+        )
 
 
 def intended_text(cv: OptimizedCV) -> str:

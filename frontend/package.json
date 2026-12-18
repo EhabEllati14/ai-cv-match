@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "gen:types": "openapi-typescript openapi.json -o src/lib/api-schema.d.ts",
     "test": "vitest",
     "e2e": "playwright test"

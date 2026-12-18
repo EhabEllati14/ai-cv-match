@@ -19,6 +19,7 @@ from docx.table import Table
 from docx.text.paragraph import Paragraph
 
 from app.core.errors import FileCorrupt
+from app.services.pdf_words import page_lines
 
 RTL_RE = re.compile(r"[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\uFB1D-\uFDFF\uFE70-\uFEFF]")
 _CONTROL_RE = re.compile(
@@ -89,9 +90,8 @@ def _page_lines(page: Any) -> Iterator[str]:
         else [page.crop((0, 0, gutter, page.height)), page.crop((gutter, 0, page.width, page.height))]
     )
     for region in regions:
-        for line in region.extract_text_lines(strip=True, return_chars=False):
-            # pdfplumber already returns RTL (Arabic/Hebrew) text in logical order.
-            yield str(line["text"])
+        # Words in reading order, Arabic and Hebrew included (pdfplumber alone spells them backwards).
+        yield from page_lines(region.extract_words(return_chars=True))
 
 
 def extract_pdf(data: bytes) -> list[str]:
