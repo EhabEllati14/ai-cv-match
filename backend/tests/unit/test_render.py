@@ -27,7 +27,7 @@ from app.services.render.docx_builder import BULLET, build_docx, clean_text, is_
 from app.services.render.filenames import content_disposition, download_names
 from app.services.render.pdf import docx_to_pdf
 from app.services.render.renderer import LibreOfficeRenderer
-from app.services.render.text import intended_text, recall, tokens
+from app.services.render.text import intended_text, pdf_text, recall, tokens
 from tests.conftest import SOFFICE, make_settings
 from tests.fixtures.fake_llm import candidate, optimized_cv
 
@@ -332,7 +332,9 @@ async def test_ren_02_03_real_fit_ladder() -> None:
 async def test_ren_05_06_real_rtl_pdf_text(lang: str) -> None:
     r, cv = _renderer(), _rtl(lang)
     pdf = await r.to_pdf(await r.render_docx(cv, FIT_LADDER[0]))
-    assert r.roundtrip_recall(pdf, cv) >= 0.98
+    extracted = pdf_text(pdf)
+    missing = tokens(intended_text(cv)) - tokens(extracted)
+    assert r.roundtrip_recall(pdf, cv) >= 0.98, f"missing {dict(missing)} in:\n{extracted}"
 
 
 @pytest.mark.soffice

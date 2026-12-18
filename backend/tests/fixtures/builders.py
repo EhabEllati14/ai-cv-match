@@ -80,10 +80,15 @@ _FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
 ]
+# One font must cover Latin as well as Hebrew/Arabic: a CV line mixes them ("Python", e-mail, digits).
+# Noto Sans Hebrew/Arabic have no Latin glyphs, so on Linux DejaVu Sans is used.
+_DEJAVU = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 _RTL_FONT_CANDIDATES = {
-    "he": ["C:/Windows/Fonts/arial.ttf", "/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf"],
-    "ar": ["C:/Windows/Fonts/arial.ttf", "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"],
+    "he": ["C:/Windows/Fonts/arial.ttf", _DEJAVU],
+    "ar": ["C:/Windows/Fonts/arial.ttf", _DEJAVU],
 }
+# Real CVs spell "الله" with letters; DejaVu has no glyph for the one-glyph ligature U+FDF2.
+_RESHAPER = arabic_reshaper.ArabicReshaper(configuration={"ARABIC LIGATURE ALLAH": False})
 
 
 @lru_cache
@@ -109,7 +114,7 @@ def pdf_from_lines(
         for line in lines:
             c.setFont(font, 10)
             if rtl:
-                shaped = arabic_reshaper.reshape(line) if rtl == "ar" else line
+                shaped = _RESHAPER.reshape(line) if rtl == "ar" else line
                 c.drawRightString(width - 50, y, get_display(shaped, base_dir="R"))
             else:
                 c.drawString(50, y, line)
