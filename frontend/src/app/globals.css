@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+/* Design tokens: a plain product UI. Neutral grey page, white cards with thin borders,
+   the platform's own system font, one blue accent. Status colours carry meaning only
+   (proven / indirect / missing) and always come with a text label. */
+@theme {
+  --font-sans: -apple-system, system-ui, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Ubuntu, Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --color-paper: #f4f2ee; /* page background */
+  --color-card: #ffffff;
+  --color-ink: #1d2226;
+  --color-ink-2: #3f4346; /* 10.2:1 on white */
+  --color-ink-3: #62666a; /* 5.8:1 on white */
+  --color-line: #e3e1dd;
+  --color-line-2: #c8c6c2;
+
+  --color-accent: #0a5fbf; /* white text on it 6.1:1 */
+  --color-accent-ink: #084c99;
+  --color-accent-soft: #e9f1fb;
+
+  --color-proven: #0b6b3a;
+  --color-proven-soft: #e5f3ea;
+  --color-indirect: #8a5300;
+  --color-indirect-soft: #fbf0da;
+  --color-missing: #b3261e;
+  --color-missing-soft: #fcebe9;
+
+  --shadow-card: 0 0 0 1px rgb(0 0 0 / 0.02), 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-paper: 0 0 0 1px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.08);
+
+  --ease-out-soft: cubic-bezier(0.2, 0.6, 0.2, 1);
+
+  --animate-grow: grow 0.6s var(--ease-out-soft) both;
+  --animate-fade: fade 0.2s ease-out both;
+  --animate-spin-slow: spin 0.9s linear infinite;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ring {
+  from {
+    stroke-dashoffset: var(--ring-full);
+  }
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Content swap fade (results appearing); kept short and functional, no staggered entrances. */
+.rise {
+  animation: var(--animate-fade);
+}
+
+.ring-progress {
+  animation: ring 0.8s var(--ease-out-soft) both;
+}
+
+/* Accordion: animates height without measuring (grid rows 0fr -> 1fr). */
+.accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s var(--ease-out-soft);
+}
+.accordion[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.accordion > * {
+  overflow: hidden;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,54 @@
+# --- Secrets: never commit (spec 07 §7) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Local data (uploaded CVs, rendered files) ---
+.data/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.egg-info/
+
+# --- Node / Next.js ---
+node_modules/
+.next/
+out/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+
+# --- Editor / OS ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+
+# --- Tooling not part of this project ---
+.github/modernize/
+.claude/settings.local.json
+
+# Golden-eval raw runs (synthetic data; the summary latest.md is kept)
+backend/evals/results/*.json
+
+# Design-review snapshot of API answers (regenerated locally)
+frontend/e2e/.design/views.json
+
+# Local Docker build output
+.docker-build.log
