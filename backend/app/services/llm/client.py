@@ -129,7 +129,7 @@ class LLMClient:
                     log.warning("llm_unavailable", prompt_id=prompt_id, outcome=outcome)
                     raise ProviderBusy from exc
                 attempt += 1
-                backoff = self.backoff_base_s * (2 ** (attempt - 1)) * (1 + random.random())  # noqa: S311
+                backoff = self.backoff_base_s * (2 ** (attempt - 1)) * (1 + random.random())  # noqa: S311 - retry jitter  # nosec B311
                 await self.sleep(max(backoff, hint or 0))  # honour the provider's Retry-After
                 continue
             if isinstance(result, RawResult):

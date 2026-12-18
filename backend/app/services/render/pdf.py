@@ -11,7 +11,7 @@ import asyncio
 import contextlib
 import os
 import signal
-import subprocess
+import subprocess  # fixed argument lists, never a shell  # nosec B404
 import sys
 import tempfile
 from pathlib import Path
@@ -28,7 +28,7 @@ def _kill_tree(proc: subprocess.Popen[bytes]) -> None:
         if sys.platform != "win32":
             os.killpg(proc.pid, signal.SIGKILL)
         else:
-            subprocess.run(  # noqa: S603 - fixed arguments, pid is ours
+            subprocess.run(  # noqa: S603 - fixed arguments, pid is ours  # nosec B603 B607
                 ["taskkill", "/F", "/T", "/PID", str(proc.pid)],  # noqa: S607 - Windows system tool
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
@@ -59,7 +59,7 @@ def _convert(docx: bytes, soffice: str, timeout_s: float) -> bytes:
         errors = work / "stderr.log"
         with errors.open("wb") as err:
             try:
-                proc = subprocess.Popen(  # noqa: S603 - argument list, no shell
+                proc = subprocess.Popen(  # noqa: S603 - argument list, no shell  # nosec B603
                     cmd, stdout=subprocess.DEVNULL, stderr=err, start_new_session=_POSIX
                 )
             except (FileNotFoundError, PermissionError, OSError) as exc:
